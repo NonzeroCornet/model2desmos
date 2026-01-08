@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+  </head>
+
+  <body>
+    <input type="file" id="objFileInput" accept=".obj" />
+    <input type="number" id="splits" value="15" />
+    <div id="output"></div>
+    <script>
+      class Triangle {
+        constructor(vertices) {
+          this.vertices = vertices;
+        }
+      }
+
+      function loadObjFile(file) {
+        const reader = new FileReader();
+        reader.onload = function (event) {
+          const content = event.target.result;
+          const vertices = [];
+          const triangles = [];
+
+          const lines = content.split("\n");
+          lines.forEach(function (line) {
+            const parts = line.trim().split(/\s+/);
+            if (parts.length === 0) return;
+            if (parts[0] === "v") {
+              const vertex = [
+                parseFloat(parts[1]),
+                parseFloat(parts[2]),
+                parseFloat(parts[3]),
+              ];
+              vertices.push(vertex);
+            } else if (parts[0] === "f") {
+              const faceVertices = parts.slice(1).map(function (p) {
+                return vertices[parseInt(p.split("/")[0]) - 1];
+              });
+              if (faceVertices.length === 3) {
+                triangles.push(new Triangle(faceVertices));
+              }
+            }
+          });
+
+          displayTriangles(triangles);
+        };
+
+        reader.readAsText(file);
+      }
+
+      function displayTriangles(triangles) {
+        const outputDiv = document.getElementById("output");
+        const outputStrings = [];
+
+        triangles.forEach(function (triangle) {
+          console.log(triangle);
+          const triangleString = `triangle((${triangle.vertices[0][0]}, ${triangle.vertices[0][2]}, ${triangle.vertices[0][1]}), (${triangle.vertices[1][0]}, ${triangle.vertices[1][2]}, ${triangle.vertices[1][1]}), (${triangle.vertices[2][0]}, ${triangle.vertices[2][2]}, ${triangle.vertices[2][1]}))`;
+          outputStrings.push(triangleString);
+        });
+
+        let n = Math.floor(
+          outputStrings.length / document.querySelector("#splits").value
+        );
+
+        let newOutputDiv =
+          "<br><br><br><button onclick=\"navigator.clipboard.writeText('";
+
+        outputStrings.forEach((str) => {
+          if (n == 0) {
+            newOutputDiv +=
+              str +
+              "'); this.innerHTML='Copied!'\">Copy part of equation</button><br><br><br><button onclick=\"navigator.clipboard.writeText('";
+            n = Math.floor(
+              outputStrings.length / document.querySelector("#splits").value
+            );
+          } else {
+            newOutputDiv += str + ", ";
+            n--;
+          }
+        });
+        if (newOutputDiv.slice(-2) == ", ") {
+          newOutputDiv =
+            newOutputDiv.slice(0, -2) +
+            "'); this.innerHTML='Copied!'\">Copy part of equation</button>";
+        }
+        outputDiv.innerHTML = newOutputDiv;
+      }
+
+      const objFileInput = document.getElementById("objFileInput");
+      objFileInput.addEventListener("change", function (event) {
+        const file = event.target.files[0];
+        if (file) {
+          loadObjFile(file);
+        }
+      });
+    </script>
+  </body>
+</html>
